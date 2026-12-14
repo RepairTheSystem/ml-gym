@@ -42,11 +42,15 @@ def shared(edition):
     # Leave the private local course notes out of the distributed map.
     lines = (ROOT / "docs/skills.md").read_text("utf8").splitlines()
     files["docs/skills.md"] = ("\n".join(s for s in lines if "../../" not in s) + "\n").encode()
-    for f in ("START.cmd", "START-Codex.cmd"):
+    if edition == "mac":
+        script = (HERE / "mac.command").read_text("utf8")
+        files["START.command"] = script.encode()
+        files["START-Codex.command"] = script.replace('launch.py "$@"', 'launch.py --codex "$@"').encode()
+    else:
         command = (HERE / (edition + ".cmd")).read_text("ascii")
-        if f == "START-Codex.cmd":
-            command = command.replace('"launch.py" %*', '"launch.py" --codex %*')
-        files[f] = crlf(command).encode("ascii")
+        files["START.cmd"] = crlf(command).encode("ascii")
+        command = command.replace('"launch.py" %*', '"launch.py" --codex %*')
+        files["START-Codex.cmd"] = crlf(command).encode("ascii")
     notes = [(HERE / ("README-" + k + ".txt")).read_text("utf8") for k in (edition, "common")]
     files["README.txt"] = crlf("\n\n".join(notes)).encode("utf-8-sig")
     if edition == "lite":

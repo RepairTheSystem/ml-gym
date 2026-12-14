@@ -5,11 +5,12 @@ const {spawn,execFileSync} = require('node:child_process')
 const fs=require('node:fs'),path=require('node:path'),net=require('node:net')
 const root=path.resolve(__dirname,'..')
 const bundle=process.env.GYM_BUNDLE_ROOT && path.resolve(process.env.GYM_BUNDLE_ROOT)
+const mac=process.platform==='darwin'
+const mod=mac?'Meta':'Control' // CodeMirror's Mod-Enter and Mod-Shift-Enter
 const artifacts=path.join(root,'test-artifacts')
 fs.mkdirSync(artifacts,{recursive:true})
 const db=path.join(artifacts,'test-'+Date.now()+'.sqlite')
 const env={...process.env, ML_GYM_DB:db,ML_GYM_OFFLINE:'1',PYTHONIOENCODING:'utf-8'}
-const ref=id=>execFileSync('python',['-c','import sys;from gymapp.planner import TASKS;t=TASKS[sys.argv[1]];print(t.get("sql",t["solution"]))',id],{cwd:root,env,encoding:'utf-8'})
 async function freePort(requested=0){
   const server=net.createServer()
   await new Promise((resolve,reject)=>server.once('error',reject).listen(requested,'127.0.0.1',resolve))
@@ -19,12 +20,19 @@ async function freePort(requested=0){
 }
 async function main(){
   const port=await freePort(bundle?8775:0),url='http://127.0.0.1:'+port
-  const portable=bundle && fs.existsSync(path.join(bundle,'runtime','python.exe'))
-  const python=bundle?path.join(bundle,portable?'runtime/python.exe':'.venv/Scripts/python.exe'):'python'
+  const runtime=mac?'runtime/bin/python3':'runtime/python.exe'
+  const portable=bundle && (mac || fs.existsSync(path.join(bundle,runtime)))
+  const python=bundle?path.join(bundle,portable?runtime:'.venv/Scripts/python.exe'):'python'
   const args=bundle?['-I','-B','-X','utf8','launch.py','--no-browser',...(portable?[]:['--inside-venv'])]:
     ['start.py','--no-browser','--offline','--port',String(port)]
-  const profile=path.join(artifacts,'profile-'+Date.now())
-  const childEnv=bundle?{...env,LOCALAPPDATA:profile,PATH:process.env.SystemRoot+'\\System32;'+process.env.SystemRoot,PYTHONPATH:''}:env
+  const profile=bundle && fs.mkdtempSync(path.join(artifacts,'profile-'))
+  const childEnv=!bundle?env:mac?
+    {HOME:profile,PATH:'/usr/bin:/bin:/usr/sbin:/sbin',ML_GYM_OFFLINE:'1',PYTHONIOENCODING:'utf-8'}:
+    {...env,LOCALAPPDATA:profile,PATH:process.env.SystemRoot+'\\System32;'+process.env.SystemRoot,PYTHONPATH:''}
+  const ref=id=>execFileSync(python,[
+    '-I','-B','-X','utf8','-c',
+    'import sys;sys.path.insert(0,".");from gymapp.planner import TASKS;t=TASKS[sys.argv[1]];print(t.get("sql",t["solution"]))',id
+  ],{cwd:bundle||root,env:childEnv,encoding:'utf-8'})
   const service=spawn(python,args,{cwd:bundle||root,env:childEnv,stdio:'inherit',windowsHide:true})
   let browser,page
   const errors=[]
@@ -45,7 +53,7 @@ async function main(){
     const write=async code=>{
       await ready()
       await page.locator('.cm-content').click()
-      await page.keyboard.press('Control+a')
+      await page.keyboard.press(mod+'+a')
       await page.keyboard.insertText(code)
     }
     const check=async()=>{
@@ -59,7 +67,8 @@ async function main(){
     await page.goto(url)
     await page.locator('.dashboard').waitFor()
     if(bundle){
-      assert(fs.existsSync(path.join(profile,'MLGym','gym.sqlite3')))
+      const base=mac?path.join(profile,'Library','Application Support'):profile
+      assert(fs.existsSync(path.join(base,'MLGym','gym.sqlite3')))
       const first=await state()
       assert.equal(first.available,false)
       assert.equal(first.stats.solo,0)
@@ -71,7 +80,7 @@ async function main(){
     let a=(await state()).current
     assert.equal(a.task_id,'np-item-scores')
     await write('def solve(scores):\n    return scores.mean(axis=1)')
-    await page.keyboard.press('Control+Shift+Enter')
+    await page.keyboard.press(mod+'+Shift+Enter')
     await page.locator('.output .failed').waitFor()
     await shot('wrong')
     await page.locator('button.hint').click()
@@ -94,7 +103,7 @@ async function main(){
       console.log('work',a.task_id)
       await write(ref(a.task_id))
       if(i===1){
-        await page.keyboard.press('Control+Enter')
+        await page.keyboard.press(mod+'+Enter')
         await page.locator('.output table').waitFor()
         await shot('table')
       }

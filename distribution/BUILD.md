@@ -1,5 +1,13 @@
 # Как обновить архивы ML Gym
 
+## macOS
+
+В [ML Gym for macOS](https://github.com/RepairTheSystem/ml-gym/actions/workflows/macos.yml) выбери Run workflow на ветке main. По умолчанию обе версии останутся временными артефактами. Флажок Publish запускает выпуск на GitHub Releases после проверок на обеих архитектурах.
+
+На каждом Mac сборщик проверяет SHA256 [интерпретатора Astral](https://github.com/astral-sh/python-build-standalone/releases/tag/20261211), устанавливает библиотеки в него и пакует файлы из разрешённого списка. На Intel используются NumPy 1.26.4 и [PyTorch 2.2.2](https://pypi.org/project/torch/2.2.2/), на Apple Silicon — версии из `requirements-lite.txt`. После распаковки в другую папку тесты запускают сервер, проверяют изоляцию профиля, эталонные ответы, редактор и работу в браузере. Проверка Gatekeeper при скачивании через Finder в CI не выполняется.
+
+## Windows и Lite
+
 Выполняй команды из корня `ml-gym` в PowerShell, используя Python 3.11–3.13. Если менялся интерфейс, сначала выполни `pnpm run build`. При смене его зависимостей актуализируй `distribution/FRONTEND-NOTICES.txt`.
 
 ## Повторный выпуск

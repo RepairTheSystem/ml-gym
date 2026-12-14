@@ -116,7 +116,11 @@ def main():
     opts = args.parse_args()
     if not (3, 11) <= sys.version_info[:2] <= (3, 13):
         raise RuntimeError("Use Python 3.11, 3.12 or 3.13 (64-bit).")
-    if RUNTIME.is_dir():
+    if RUNTIME.is_dir() and sys.platform == "darwin":
+        if (Path(sys.executable).resolve() != (RUNTIME / "bin/python3").resolve()
+                or Path(sys.prefix).resolve() != RUNTIME):
+            raise RuntimeError("Use START.command in the unpacked ML-Gym folder.")
+    elif RUNTIME.is_dir():
         if Path(sys.executable).resolve() != RUNTIME / "python.exe":
             raise RuntimeError("Use START.cmd in the unpacked ML-Gym folder.")
         portable()

@@ -3,6 +3,8 @@ import {ArrowLeft,ArrowRight,Clock3,Play,Send,Terminal,Lightbulb,CheckCircle2,Br
 import Editor from './Editor'
 import {Badge,api,modes} from './shared'
 
+const modKey=/Mac|iPhone|iPad/.test(navigator.platform)?'⌘':'Ctrl'
+
 function Timer({deadline,serverTime,refresh}){
   const [left,set]=useState(deadline-serverTime)
   useEffect(()=>{
@@ -151,8 +153,8 @@ export default function Workspace({data,archive,act,go,busy,ai,refresh,error}){
           <Editor key={a.id} value={code} language={task.language} readOnly={!open||!!busy} onChange={change}
             onRun={()=>send('run')} onCheck={()=>send('check')}/>
           <div className="row between editorFoot">
-            {open?<><button className="btn" onClick={()=>send('run')} disabled={!!busy}><Play/>Запустить <kbd>Ctrl ↵</kbd></button>
-              <button className="btn primary" onClick={()=>send('check')} disabled={!!busy}><CheckCircle2/>Проверить <kbd>Ctrl ⇧ ↵</kbd></button></>:
+            {open?<><button className="btn" onClick={()=>send('run')} disabled={!!busy}><Play/>Запустить <kbd>{modKey} ↵</kbd></button>
+              <button className="btn primary" onClick={()=>send('check')} disabled={!!busy}><CheckCircle2/>Проверить <kbd>{modKey} ⇧ ↵</kbd></button></>:
               <><Badge value={a.outcome}/>{s&&<button className="btn primary" disabled={!!busy} onClick={()=>send(s.has_next?'next':'finish')}>{s.has_next?'Дальше':'К итогам'}<ArrowRight/></button>}</>}
           </div>
         </section>

@@ -20,6 +20,12 @@
 
 Если порта нет, в терминале Codespaces выполни `bash .devcontainer/start.sh`. При ошибке проверь вывод и `data/ml-gym.log`.
 
+## Автономная версия для Mac
+
+В [GitHub Releases](https://github.com/RepairTheSystem/ml-gym/releases) выбери ZIP для **Apple Silicon** (чип серии M) или **Intel**. Распакуй его целиком и открой `START.command`. Python и библиотеки входят в архив. Код и журнал остаются на Mac. Для работы с собственным входом в Codex CLI предусмотрен `START-Codex.command`.
+
+У архивов нет подписи Apple Developer ID и нотариальной проверки Apple. Если macOS заблокирует запуск, воспользуйся ссылкой на Codespaces выше.
+
 ## Что внутри
 
 - **Тренировка** подбирает задачи по истории попыток и срокам повторения. Основные библиотеки — NumPy, pandas, PyTorch, Matplotlib и Seaborn.

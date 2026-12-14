@@ -1,0 +1,98 @@
+name: ML Gym for macOS
+'on':
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish both verified ZIPs as a GitHub Release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: macOS / ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      ML_GYM_OFFLINE: '1'
+      ML_ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v6
+        with:
+          version: '11.25.0'
+      - name: Build the shared interface
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+      - name: Package standalone Python and native libraries
+        run: python distribution/build_mac.py "$ML_ARCH"
+      - name: Extract the ZIP and check all exercises offline
+        run: |
+          folder="$RUNNER_TEMP/Проверка ML Gym"
+          mkdir -p "$folder"
+          ditto -x -k release/ML-Gym-macOS-*.zip "$folder"
+          echo "GYM_BUNDLE_ROOT=$folder/ML-Gym" >> "$GITHUB_ENV"
+          python distribution/check_mac.py "$folder/ML-Gym" --full
+      - name: Run the training flow with the extracted app
+        run: node tests/browser.cjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-${{ matrix.arch }}
+          path: release/ML-Gym-macOS-*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    needs: bundle
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: mac-*
+          merge-multiple: true
+          path: files
+      - name: Publish the tested archives
+        working-directory: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=(ML-Gym-macOS-Apple-Silicon.zip ML-Gym-macOS-Intel.zip)
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          cat > "$RUNNER_TEMP/notes.md" <<'TEXT'
+          Выбери **Apple Silicon** для Mac с чипом серии M или **Intel** для Mac с процессором Intel.
+          Тип процессора указан в меню Apple → «Об этом Mac».
+
+          Распакуй ZIP целиком и открой **START.command**. Браузер откроет http://127.0.0.1:8775/.
+          Для завершения нажми Control + C в Терминале. Отдельная установка Python и библиотек не нужна.
+          Для GPT используй **START-Codex.command** со своим входом в Codex CLI.
+
+          В Apple Silicon входит PyTorch 2.11, в Intel — 2.2.2. Запускай только собственный учебный код.
+          Сборки без подписи Apple Developer ID и нотариальной проверки Apple. Если macOS блокирует запуск, доступна [версия в браузере](https://codespaces.new/RepairTheSystem/ml-gym?quickstart=1).
+          TEXT
+          gh release create "mac-$GITHUB_RUN_NUMBER" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "ML Gym для macOS · $GITHUB_RUN_NUMBER" \
+            --notes-file "$RUNNER_TEMP/notes.md" "${files[@]}" SHA256SUMS.txt
