@@ -122,6 +122,21 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(output["kind"], "image")
         self.assertTrue(base64.b64decode(output["data"]).startswith(b"\x89PNG"))
 
+    def test_font_index_is_copied_to_each_private_workdir(self):
+        code = """
+from pathlib import Path
+import os
+assert Path(os.environ['MPLCONFIGDIR']).resolve() == Path.cwd()
+index = Path('fontlist-v123.json')
+assert index.read_bytes() == b'original'
+index.write_bytes(b'changed')
+# matplotlib
+"""
+        with patch("gymapp.runner.prepare_fonts", return_value={"fontlist-v123.json": b"original"}):
+            for _ in range(2):
+                result = run_code(first_example(), code, False)
+                self.assertEqual(result["status"], "ran", result)
+
     def test_private_process_and_capped_output(self):
         with patch.dict(os.environ, {"MLGYM_TEST_SECRET": "no", "PYTHONPATH": "private"}):
             result = run_code(

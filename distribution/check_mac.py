@@ -54,6 +54,11 @@ def verify_runtime(root, arch):
         require(Path(path).resolve().is_relative_to(runtime), f"Foreign import path: {path}")
     print("Runtime:", sys.executable, sys.version.split()[0], arch, flush=True)
     sys.path.insert(0, str(root))
+    from gymapp.runner import prepare_fonts
+    fonts = prepare_fonts()
+    require(fonts, "Expected a usable Matplotlib font index")
+    for name, data in fonts.items():
+        Path(os.environ["MPLCONFIGDIR"], name).write_bytes(data)
     for name in ("gymapp", "exercises", "gymapp.server", "uvicorn", "fastapi", "pydantic",
                  "numpy", "pandas", "torch", "matplotlib", "seaborn", "sqlite3"):
         module = importlib.import_module(name)

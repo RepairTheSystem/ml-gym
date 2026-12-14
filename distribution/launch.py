@@ -164,6 +164,9 @@ def main():
     except (OSError, ValueError):
         pass
     app = create_app(database)
+    if sys.platform == "darwin":
+        from gymapp.runner import prepare_fonts
+        threading.Thread(target=prepare_fonts, daemon=True).start()
     if not opts.no_browser:
         threading.Thread(target=open_tab, args=(url,), daemon=True).start()
     print("Keep this window open. Press Ctrl+C to stop ML Gym.", flush=True)
