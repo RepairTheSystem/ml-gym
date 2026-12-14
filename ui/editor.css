@@ -1,0 +1,70 @@
+.gym-code {
+  min-width: 0;
+  max-width: 100%;
+  background: #182338;
+  color: #e7efff;
+  color-scheme: dark;
+}
+
+.gym-code .cm-editor {
+  height: clamp(270px, 38vh, 550px);
+  min-width: 0;
+}
+
+.gym-code .cm-editor.cm-focused {
+  outline: none;
+}
+
+.gym-code .cm-editor .cm-scroller {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #526887 #182338;
+  font: 14px/1.65 "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+}
+
+.gym-code .cm-editor .cm-scroller .cm-content {
+  caret-color: #92e5ff;
+  padding: 13px 20px 13px 8px;
+}
+
+.gym-code .cm-editor .cm-scroller .cm-gutters {
+  background: #152035;
+  border: none;
+  color: #8193b0;
+}
+
+.gym-code .cm-lineNumbers .cm-gutterElement {
+  padding: 0 11px 0 14px;
+  min-width: 42px;
+}
+
+.gym-code .cm-activeLine,
+.gym-code .cm-activeLineGutter {
+  background: transparent;
+}
+
+.gym-code .cm-focused .cm-activeLine {
+  background: #21304a;
+}
+
+.gym-code .cm-focused .cm-activeLineGutter {
+  color: #a5deff;
+  background: #21304a;
+  box-shadow: inset 3px 0 #76c7f9;
+}
+
+.gym-code .cm-content ::selection,
+.gym-code .cm-content::selection {
+  background: #405d8b;
+  color: #fff;
+}
+
+.gym-code .cm-editor .cm-matchingBracket {
+  background: #39516e;
+  color: #ccfff6;
+}
+
+.gym-code .cm-editor .cm-nonmatchingBracket {
+  color: #ff9cb2;
+  background: #582b47;
+}

@@ -1,0 +1,25 @@
+{
+  "name": "ml-gym",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild ui/main.jsx --bundle --minify --outdir=static --entry-names=gym --legal-comments=linked",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.8.1",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-sql": "6.10.0",
+    "@codemirror/language": "^6.11.0",
+    "@codemirror/state": "^6.5.2",
+    "@codemirror/view": "^6.36.5",
+    "@lezer/highlight": "^1.2.1",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.5",
+    "playwright-core": "^1.52.0"
+  }
+}

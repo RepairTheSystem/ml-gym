@@ -1,0 +1,17 @@
+{
+  "name": "ML Gym",
+  "build": { "dockerfile": "Dockerfile", "context": "." },
+  "remoteUser": "vscode",
+  "postCreateCommand": "bash .devcontainer/start.sh --prepare-only",
+  "postStartCommand": "bash .devcontainer/start.sh",
+  "waitFor": "postStartCommand",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": {
+      "label": "ML Gym",
+      "protocol": "http",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "otherPortsAttributes": { "onAutoForward": "ignore" }
+}
